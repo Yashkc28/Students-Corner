@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyFlow — Smart Student Task & Study Manager</title>
+  <meta name="description" content="An intelligent, aesthetic student task manager optimized for academic coursework, exam countdowns, study timers, and assignment prioritization.">
+  
+  <!-- Modern Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <!-- App Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+</head>
+<body class="dark-theme">
+  <!-- Dynamic Ambient Background Gradients -->
+  <div class="ambient-glow glow-1"></div>
+  <div class="ambient-glow glow-2"></div>
+  <div class="ambient-glow glow-3"></div>
+
+  <div id="app" class="app-layout">
+    <!-- Top Navigation Bar -->
+    <header class="app-header" role="banner">
+      <div class="brand-section">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+          </svg>
+        </div>
+        <div class="brand-titles">
+          <h1 class="brand-title">StudyFlow</h1>
+          <span class="brand-badge" id="current-term-label">Fall Semester 2026</span>
+        </div>
+      </div>
+
+      <!-- Quick Metrics Bar -->
+      <div class="header-metrics">
+        <div class="metric-pill" title="Current Daily Streak">
+          <span class="metric-icon">🔥</span>
+          <span class="metric-val" id="streak-counter">5</span>
+          <span class="metric-lbl">Day Streak</span>
+        </div>
+        <div class="metric-pill" title="Total study focus time recorded today">
+          <span class="metric-icon">⏱️</span>
+          <span class="metric-val" id="today-study-time">75m</span>
+          <span class="metric-lbl">Focused Today</span>
+        </div>
+        <div class="metric-pill" title="Daily Tasks Progress">
+          <span class="metric-icon">🎯</span>
+          <span class="metric-val" id="header-progress-text">4/7</span>
+          <span class="metric-lbl">Completed</span>
+        </div>
+      </div>
+
+      <!-- Header Action Controls -->
+      <div class="header-actions">
+        <button id="quick-add-btn" class="btn btn-primary" title="Create New Task (Shortcut: N)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          <span>New Task</span>
+        </button>
+
+        <button id="auth-logout-btn" class="btn btn-secondary" title="Sign Out" style="display: none;">
+          Sign Out
+        </button>
+
+        <button id="theme-toggle-btn" class="btn btn-icon" title="Toggle Light / Dark Mode" aria-label="Toggle theme">
+          <svg id="theme-sun-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+
+        <button id="antigravity-toggle-btn" class="btn btn-icon" title="Toggle Antigravity Theme" aria-label="Toggle antigravity">
+          🚀
+        </button>
+      </div>
+    </header>
+
+    <!-- App Body Container -->
+    <div class="app-body">
+      <!-- Left Sidebar: Course Hub & Navigation -->
+      <aside class="sidebar-courses" role="navigation" aria-label="Course Filters">
+        <div class="sidebar-section">
+          <div class="sidebar-header">
+            <span class="section-title">Views</span>
+          </div>
+          <ul class="nav-filters" id="smart-views-list">
+            <li class="filter-item active" data-view="all">
+              <span class="filter-icon">📚</span>
+              <span class="filter-name">All Assignments</span>
+              <span class="filter-count" id="count-all">0</span>
+            </li>
+            <li class="filter-item" data-view="today">
+              <span class="filter-icon">⚡</span>
+              <span class="filter-name">Due Today</span>
+              <span class="filter-count badge-urgent" id="count-today">0</span>
+            </li>
+            <li class="filter-item" data-view="week">
+              <span class="filter-icon">📅</span>
+              <span class="filter-name">This Week</span>
+              <span class="filter-count" id="count-week">0</span>
+            </li>
+            <li class="filter-item" data-view="exam">
+              <span class="filter-icon">🎓</span>
+              <span class="filter-name">Exam Prep</span>
+              <span class="filter-count" id="count-exam">0</span>
+            </li>
+            <li class="filter-item" data-view="overdue">
+              <span class="filter-icon">🚨</span>
+              <span class="filter-name">Overdue</span>
+              <span class="filter-count badge-danger" id="count-overdue">0</span>
+            </li>
+            <li class="filter-item" data-view="completed">
+              <span class="filter-icon">✅</span>
+              <span class="filter-name">Completed</span>
+              <span class="filter-count" id="count-completed">0</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Courses / Subjects Section -->
+        <div class="sidebar-section course-section">
+          <div class="sidebar-header">
+            <span class="section-title">My Courses</span>
+            <button id="add-course-btn" class="btn btn-tiny" title="Enroll in or Add a New Course">+</button>
+          </div>
+          <ul class="nav-filters course-list" id="courses-nav-list">
+            <!-- Dynamically populated -->
+          </ul>
+        </div>
+
+        <!-- Academic Quote / Study Tip Box -->
+        <div class="sidebar-tip-card">
+          <div class="tip-icon">💡</div>
+          <div class="tip-body">
+            <strong id="study-tip-heading">Active Recall Tip</strong>
+            <p id="study-tip-content">Break long study blocks into 25m bursts to retain 40% more detail.</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Main Content: Task Management & Overview -->
+      <main class="main-content" role="main">
+        <!-- Overview Banner -->
+        <section class="student-overview-card" aria-label="Student Progress Summary">
+          <div class="overview-content">
+            <div class="greeting-row">
+              <h2 class="overview-greeting" id="greeting-text">Good afternoon, Scholar 👋</h2>
+              <span class="current-date-pill" id="live-date-string">Monday, October 5</span>
+            </div>
+            <p class="overview-subtitle" id="overview-subtitle">
+              You have <strong id="pending-highlight">3 tasks</strong> requiring your attention today.
+            </p>
+
+            <!-- Daily Completion Progress Bar -->
+            <div class="progress-wrap">
+              <div class="progress-info">
+                <span>Daily Completion</span>
+                <span id="progress-percentage">57%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="daily-progress-bar" style="width: 57%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Stats Cards in Banner -->
+          <div class="overview-stats">
+            <div class="stat-box">
+              <span class="stat-number text-accent" id="stat-est-hours">3.5h</span>
+              <span class="stat-label">Study Load Left</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-number text-warning" id="stat-exams-soon">2</span>
+              <span class="stat-label">Exams Next 7 Days</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Fast Task Creator Bar (Inline) -->
+        <section class="fast-task-bar" aria-label="Quick Add Task">
+          <form id="fast-task-form" class="fast-task-form">
+            <div class="input-container">
+              <input 
+                type="text" 
+                id="fast-task-title" 
+                placeholder="What do you need to study or submit? (e.g. Calculus Problem Set #4)..." 
+                autocomplete="off"
+                required
+              >
+            </div>
+            
+            <div class="fast-task-controls">
+              <!-- Select Subject -->
+              <select id="fast-course-select" class="select-chip" title="Course">
+                <!-- Dynamically populated -->
+              </select>
+
+              <!-- Due Date Selector -->
+              <div class="date-picker-wrap">
+                <input type="date" id="fast-due-date" class="date-chip" title="Due Date">
+              </div>
+
+              <!-- Task Category -->
+              <select id="fast-type-select" class="select-chip" title="Assignment Type">
+                <option value="Homework">📝 Homework</option>
+                <option value="Exam Prep">🎓 Exam Prep</option>
+                <option value="Project">💻 Project</option>
+                <option value="Reading">📖 Reading</option>
+                <option value="Quiz">✏️ Quiz</option>
+                <option value="Paper">📑 Essay / Paper</option>
+              </select>
+
+              <!-- Priority -->
+              <select id="fast-priority-select" class="select-chip" title="Priority Level">
+                <option value="high">🔴 High Priority</option>
+                <option value="medium" selected>🟡 Medium</option>
+                <option value="low">🟢 Low</option>
+              </select>
+
+              <!-- Estimated Duration -->
+              <select id="fast-duration-select" class="select-chip" title="Estimated Study Time">
+                <option value="15">15 min</option>
+                <option value="30">30 min</option>
+                <option value="45">45 min</option>
+                <option value="60" selected>1 hour</option>
+                <option value="90">1.5 hours</option>
+                <option value="120">2 hours</option>
+                <option value="180">3+ hours</option>
+              </select>
+
+              <button type="submit" class="btn btn-primary btn-fast-add" id="fast-submit-btn">
+                Add Task
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Task List Header & Filters -->
+        <section class="tasks-toolbar">
+          <div class="toolbar-left">
+            <h3 class="current-view-title" id="current-view-title">All Assignments</h3>
+            <span class="active-filter-badge" id="tasks-count-badge">0 tasks</span>
+          </div>
+
+          <div class="toolbar-right">
+            <!-- Search tasks -->
+            <div class="search-input-wrap">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              <input type="text" id="task-search-input" placeholder="Search tasks, notes, courses...">
+            </div>
+
+            <!-- Sort By -->
+            <select id="sort-select" class="select-chip select-sort" title="Sort Tasks">
+              <option value="dueDate">Sort: Due Date (Earliest)</option>
+              <option value="priority">Sort: Highest Priority</option>
+              <option value="estimatedTime">Sort: Estimated Effort</option>
+              <option value="course">Sort: Course Code</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Tasks Dynamic Feed -->
+        <section class="tasks-feed" id="tasks-feed-container" aria-label="Assignments List">
+          <!-- Populated by JS -->
+        </section>
+      </main>
+
+      <!-- Right Sidebar: Study Hub & Productivity Widgets -->
+      <aside class="sidebar-study-hub" role="complementary" aria-label="Student Study Toolkit">
+        <!-- Interactive Pomodoro Focus Timer -->
+        <div class="widget-card pomodoro-card">
+          <div class="widget-header">
+            <div class="widget-title">
+              <span class="widget-icon">🍅</span>
+              <h4>Focus Timer</h4>
+            </div>
+            <span class="session-badge" id="pomo-mode-badge">Study Session</span>
+          </div>
+
+          <!-- Active Task Label -->
+          <div class="pomo-focus-target" id="pomo-active-task" title="Current focused task">
+            Focus: <span id="pomo-task-name">General Study Session</span>
+          </div>
+
+          <!-- Timer Circular Dial & Numbers -->
+          <div class="timer-dial-wrapper">
+            <svg class="timer-svg" viewBox="0 0 160 160">
+              <circle class="timer-circle-bg" cx="80" cy="80" r="70"></circle>
+              <circle class="timer-circle-progress" id="timer-progress-ring" cx="80" cy="80" r="70"></circle>
+            </svg>
+            <div class="timer-display">
+              <span class="timer-time" id="timer-time-display">25:00</span>
+              <span class="timer-status" id="timer-status-label">Ready</span>
+            </div>
+          </div>
+
+          <!-- Mode Selectors (25m / 5m / 15m) -->
+          <div class="timer-mode-buttons">
+            <button class="timer-mode-btn active" data-minutes="25" data-mode="pomodoro">25m Study</button>
+            <button class="timer-mode-btn" data-minutes="5" data-mode="shortBreak">5m Break</button>
+            <button class="timer-mode-btn" data-minutes="15" data-mode="longBreak">15m Long</button>
+          </div>
+
+          <!-- Play / Pause / Reset Controls -->
+          <div class="timer-controls">
+            <button id="timer-play-btn" class="btn btn-timer-play" title="Start Focus Session">
+              <svg id="timer-play-icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span id="timer-play-text">Start</span>
+            </button>
+            <button id="timer-reset-btn" class="btn btn-timer-reset" title="Reset Timer">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+          </div>
+
+          <!-- Ambient Audio Generator (Rain / White Noise / Silence) -->
+          <div class="ambient-audio-bar">
+            <span class="ambient-lbl">🎧 Ambient:</span>
+            <div class="ambient-buttons">
+              <button class="ambient-btn active" data-sound="none">Mute</button>
+              <button class="ambient-btn" data-sound="rain">🌧️ Rain</button>
+              <button class="ambient-btn" data-sound="whitenoise">🌊 White</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upcoming Exam Countdown Card -->
+        <div class="widget-card exam-countdown-card">
+          <div class="widget-header">
+            <div class="widget-title">
+              <span class="widget-icon">⏳</span>
+              <h4>Exam Countdowns</h4>
+            </div>
+            <button id="add-exam-btn" class="btn btn-tiny" title="Add Upcoming Exam">+</button>
+          </div>
+          <div class="exam-list" id="upcoming-exams-list">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Quick Academic Scratchpad -->
+        <div class="widget-card scratchpad-card">
+          <div class="widget-header">
+            <div class="widget-title">
+              <span class="widget-icon">📝</span>
+              <h4>Study Scratchpad</h4>
+            </div>
+            <span class="scratchpad-saved-badge" id="scratchpad-status">Saved</span>
+          </div>
+          <textarea 
+            id="student-scratchpad" 
+            placeholder="Quick formulas, Zoom links, office hours, or random thoughts..." 
+            aria-label="Student Scratchpad"
+          ></textarea>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Modal: Authentication -->
+  <dialog id="auth-modal" class="custom-modal" aria-labelledby="auth-modal-title">
+    <div class="modal-surface modal-small">
+      <div class="modal-header">
+        <h3 id="auth-modal-title">Sign In to StudyFlow</h3>
+      </div>
+      <form id="auth-form" class="modal-form">
+        <div id="auth-error" style="color: var(--accent-rose); margin-bottom: 10px; display: none;"></div>
+        <div class="form-group">
+          <label for="auth-email">Email *</label>
+          <input type="email" id="auth-email" required placeholder="student@university.edu">
+        </div>
+        <div class="form-group">
+          <label for="auth-password">Password *</label>
+          <input type="password" id="auth-password" required placeholder="••••••••">
+        </div>
+        <div class="modal-actions" style="justify-content: space-between; align-items: center; margin-top: 20px;">
+          <button type="button" id="auth-toggle-btn" class="btn btn-tiny" style="background: transparent; color: var(--text-subtle);">Need an account? Sign up</button>
+          <button type="submit" class="btn btn-primary" id="auth-submit-btn">Sign In</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Modal: Detailed Task Editor / Creator -->
+  <dialog id="task-modal" class="custom-modal" aria-labelledby="modal-title">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <h3 id="modal-title">Create Academic Assignment</h3>
+        <button id="close-task-modal-btn" class="modal-close" aria-label="Close dialog">&times;</button>
+      </div>
+      
+      <form id="detailed-task-form" class="modal-form">
+        <input type="hidden" id="modal-task-id">
+
+        <div class="form-group">
+          <label for="modal-task-title">Assignment / Task Title *</label>
+          <input type="text" id="modal-task-title" required placeholder="e.g. CS 201: Binary Search Tree Implementation">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="modal-task-course">Course *</label>
+            <select id="modal-task-course" required>
+              <!-- Options populated by JS -->
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="modal-task-type">Task Category</label>
+            <select id="modal-task-type">
+              <option value="Homework">📝 Homework / Problem Set</option>
+              <option value="Exam Prep">🎓 Exam / Midterm Prep</option>
+              <option value="Project">💻 Project / Lab</option>
+              <option value="Reading">📖 Reading & Notes</option>
+              <option value="Quiz">✏️ Weekly Quiz</option>
+              <option value="Paper">📑 Essay / Research Paper</option>
+              <option value="Admin">🏛️ Academic Admin</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="modal-task-due">Due Date & Time *</label>
+            <input type="datetime-local" id="modal-task-due" required>
+          </div>
+
+          <div class="form-group">
+            <label for="modal-task-priority">Priority</label>
+            <select id="modal-task-priority">
+              <option value="high">🔴 High Priority (Exam / Heavy %)</option>
+              <option value="medium" selected>🟡 Medium Priority</option>
+              <option value="low">🟢 Low Priority</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="modal-task-duration">Estimated Study Time</label>
+            <select id="modal-task-duration">
+              <option value="15">15 Minutes (Quick review)</option>
+              <option value="30">30 Minutes</option>
+              <option value="45">45 Minutes</option>
+              <option value="60" selected>1 Hour</option>
+              <option value="90">1.5 Hours</option>
+              <option value="120">2 Hours</option>
+              <option value="180">3 Hours</option>
+              <option value="240">4+ Hours (Deep session)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="modal-task-link">Submission / Resource Link</label>
+            <input type="url" id="modal-task-link" placeholder="https://canvas.edu/assignment/123...">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="modal-task-notes">Notes & Requirements</label>
+          <textarea id="modal-task-notes" rows="3" placeholder="Professor guidelines, rubric notes, page numbers..."></textarea>
+        </div>
+
+        <!-- Subtasks Checklist Section -->
+        <div class="subtasks-editor-section">
+          <div class="subtasks-header">
+            <label>Breakdown Subtasks / Milestones</label>
+            <button type="button" id="modal-add-subtask-btn" class="btn btn-tiny">+ Add Step</button>
+          </div>
+          <div class="subtasks-container" id="modal-subtasks-list">
+            <!-- Dynamic subtask rows -->
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="modal-cancel-btn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="modal-save-btn">Save Assignment</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Modal: Add / Manage Course -->
+  <dialog id="course-modal" class="custom-modal" aria-labelledby="course-modal-title">
+    <div class="modal-surface modal-small">
+      <div class="modal-header">
+        <h3 id="course-modal-title">Enroll New Course</h3>
+        <button id="close-course-modal-btn" class="modal-close" aria-label="Close dialog">&times;</button>
+      </div>
+
+      <form id="course-form" class="modal-form">
+        <div class="form-group">
+          <label for="new-course-code">Course Code (e.g. CS 101, MATH 201) *</label>
+          <input type="text" id="new-course-code" required placeholder="CS 106B">
+        </div>
+
+        <div class="form-group">
+          <label for="new-course-name">Course Name *</label>
+          <input type="text" id="new-course-name" required placeholder="Data Structures & Algorithms">
+        </div>
+
+        <div class="form-group">
+          <label>Course Accent Color</label>
+          <div class="color-palette-picker" id="course-color-picker">
+            <button type="button" class="color-dot active" data-color="#6366f1" style="background: #6366f1;"></button>
+            <button type="button" class="color-dot" data-color="#06b6d4" style="background: #06b6d4;"></button>
+            <button type="button" class="color-dot" data-color="#10b981" style="background: #10b981;"></button>
+            <button type="button" class="color-dot" data-color="#f59e0b" style="background: #f59e0b;"></button>
+            <button type="button" class="color-dot" data-color="#ec4899" style="background: #ec4899;"></button>
+            <button type="button" class="color-dot" data-color="#8b5cf6" style="background: #8b5cf6;"></button>
+            <button type="button" class="color-dot" data-color="#ef4444" style="background: #ef4444;"></button>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="course-cancel-btn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Course</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Modal: Add Exam Countdown -->
+  <dialog id="exam-modal" class="custom-modal" aria-labelledby="exam-modal-title">
+    <div class="modal-surface modal-small">
+      <div class="modal-header">
+        <h3 id="exam-modal-title">Schedule Upcoming Exam</h3>
+        <button id="close-exam-modal-btn" class="modal-close" aria-label="Close dialog">&times;</button>
+      </div>
+
+      <form id="exam-form" class="modal-form">
+        <div class="form-group">
+          <label for="new-exam-course">Course *</label>
+          <select id="new-exam-course" required></select>
+        </div>
+
+        <div class="form-group">
+          <label for="new-exam-name">Exam Title *</label>
+          <input type="text" id="new-exam-name" required placeholder="Midterm Exam #2 / Final Exam">
+        </div>
+
+        <div class="form-group">
+          <label for="new-exam-date">Date & Time *</label>
+          <input type="datetime-local" id="new-exam-date" required>
+        </div>
+
+        <div class="form-group">
+          <label for="new-exam-weight">Weight (% of final grade)</label>
+          <input type="number" id="new-exam-weight" min="1" max="100" placeholder="25">
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="exam-cancel-btn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Exam</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Core App Logic -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
